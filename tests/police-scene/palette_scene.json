@@ -1,0 +1,48 @@
+[
+  {
+    "file": "scene_test.jpg",
+    "size": [
+      1080,
+      1920
+    ],
+    "palette": [
+      {
+        "hex": "#3B322C",
+        "share": 0.272
+      },
+      {
+        "hex": "#534639",
+        "share": 0.254
+      },
+      {
+        "hex": "#27201D",
+        "share": 0.207
+      },
+      {
+        "hex": "#A47A4D",
+        "share": 0.111
+      },
+      {
+        "hex": "#795E41",
+        "share": 0.09
+      },
+      {
+        "hex": "#CEAF70",
+        "share": 0.066
+      }
+    ],
+    "skin": {
+      "hue_deg": 31.3,
+      "sat": 0.352,
+      "val": 0.416
+    },
+    "silhouette_box": [
+      0,
+      0,
+      1079,
+      1919
+    ],
+    "head_height_px": 392,
+    "heads_tall": 4.9
+  }
+]
