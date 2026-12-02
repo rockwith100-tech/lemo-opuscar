@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/maplibre-gl/dist/maplibre-gl.css">
+<style>
+  * { margin: 0; padding: 0; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0B4A5B; }
+  #map   { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  .geo   { position: absolute; transform: translate(-50%, -50%); will-change: transform; }
+
+  /* Tier A: year callout + hand-drawn red ellipse */
+  #yearBox svg { filter: drop-shadow(0 3px 0 rgba(0,0,0,0.35)); }
+  #ellipse { overflow: visible; }
+  #ellipse path { fill: none; stroke: #E2352F; stroke-width: 7; stroke-linecap: round; }
+
+  /* pins */
+  .pin { display: none; }
+  .pin.on { display: block; animation: pop 0.45s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes pop { from { transform: translate(-50%,-100%) scale(0); } to { transform: translate(-50%,-100%) scale(1); } }
+
+  /* Tier A: distance label riding the route tip */
+  #dist { filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55)); display: none; }
+  #dist.on { display: block; }
+
+  /* Tier C: narration caption on a translucent black bar */
+  #cap { position: absolute; left: 50%; transform: translateX(-50%); bottom: 118px;
+         background: rgba(0,0,0,0.55); padding: 20px 34px 16px;
+         border-radius: 10px; opacity: 0; transition: opacity 0.28s; line-height: 0; }
+  #cap.on { opacity: 1; }
+
+  /* paper grain + soft vignette */
+  #grain, #vig { position: absolute; inset: 0; pointer-events: none; }
+  #grain { opacity: 0.055; }
+  #vig   { background: radial-gradient(ellipse 130% 110% at 50% 42%, rgba(0,0,0,0) 62%, rgba(2,10,14,0.38) 100%); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="map"></div>
+  <div id="overlay"></div>
+  <div id="grain"></div>
+  <div id="vig"></div>
+  <div id="cap"></div>
+</div>
+<script src="./node_modules/maplibre-gl/dist/maplibre-gl.js"></script>
+<script src="text_paths.js"></script>
+<script type="module">
+
+const W = 1080, H = 1920;
+
+/* ---------------- geometry: Marco Polo's route, smoothed ---------------- */
+const WAY = [                                   // Venice .. Khanbaliq
+  [12.34, 45.44], [15.0, 44.2], [19.5, 41.9], [24.0, 40.6], [28.98, 40.6],   // Venice..Bosphorus
+  [33.5, 39.4], [38.5, 38.9], [46.29, 38.30],                                 // Anatolia, Tabriz
+  [52.0, 36.5], [58.5, 34.8], [64.5, 34.2],                                   // Persia
+  [69.5, 36.2], [73.8, 37.6], [75.99, 39.47],                                 // Pamir, Kashgar
+  [82.5, 40.5], [88.5, 41.3], [94.66, 40.14],                                 // Tarim, Dunhuang
+  [101.5, 39.8], [108.5, 39.6], [116.40, 39.90]                               // Gobi, Khanbaliq
+];
+function catmull(pts, seg = 24) {
+  const P = i => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    for (let j = 0; j < seg; j++) {
+      const t = j / seg, t2 = t * t, t3 = t2 * t;
+      out.push([
+        0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+        0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+      ]);
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+const ROUTE = catmull(WAY, 22);
+const CUM = [0];
+for (let i = 1; i < ROUTE.length; i++) {
+  const dx = (ROUTE[i][0] - ROUTE[i-1][0]) * Math.cos(ROUTE[i][1] * Math.PI / 180);
+  const dy = ROUTE[i][1] - ROUTE[i-1][1];
+  CUM.push(CUM[i-1] + Math.hypot(dx, dy));
+}
+const TOTAL = CUM[CUM.length - 1];
+function sliceRoute(p) {
+  const target = p * TOTAL, pts = [ROUTE[0]];
+  for (let i = 1; i < ROUTE.length; i++) {
+    if (CUM[i] <= target) pts.push(ROUTE[i]);
+    else {
+      const t = (target - CUM[i-1]) / (CUM[i] - CUM[i-1] || 1);
+      pts.push([ROUTE[i-1][0] + (ROUTE[i][0] - ROUTE[i-1][0]) * t,
+                ROUTE[i-1][1] + (ROUTE[i][1] - ROUTE[i-1][1]) * t]);
+      break;
+    }
+  }
+  return pts;
+}
+function pointAt(p) {
+  const s = sliceRoute(p);
+  return s[s.length - 1];
+}
+const YUAN = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[
+  [74, 52], [88, 55], [102, 53], [116, 49], [127, 45], [130, 38], [124, 30],
+  [116, 22], [106, 18], [98, 22], [92, 28], [84, 34], [76, 42], [74, 52]
+]] } };
+
+/* ---------------- style: MAP-STYLE-BIBLE palette, openmaptiles schema ---------------- */
+const OCEAN = '#044356', LAND = '#6B5F3C', LANDCOVER = '#575F34', SHELF = '#12617A';
+const style = {
+  version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources: { om: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+  layers: [
+    { id: 'bg',    type: 'background', paint: { 'background-color': LAND } },
+    { id: 'shelf', type: 'fill', source: 'om', 'source-layer': 'water',
+      filter: ['==', ['geometry-type'], 'Polygon'],
+      paint: { 'fill-color': SHELF, 'fill-opacity': 0.55 } },
+    { id: 'water', type: 'fill', source: 'om', 'source-layer': 'water',
+      filter: ['==', ['geometry-type'], 'Polygon'],
+      paint: { 'fill-color': OCEAN, 'fill-opacity': 0.96 } },
+    { id: 'lc',    type: 'fill', source: 'om', 'source-layer': 'landcover',
+      paint: { 'fill-color': LANDCOVER, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 0, 0.75, 5, 0.45] } },
+    { id: 'bord',  type: 'line', source: 'om', 'source-layer': 'boundary',
+      filter: ['<=', ['get', 'admin_level'], 2],
+      paint: { 'line-color': 'rgba(30,24,14,0.55)', 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.7, 5, 1.6] } }
+  ]
+};
+
+/* ---------------- map ---------------- */
+const map = new maplibregl.Map({
+  container: 'map', style, center: [-2, 40], zoom: 2.6, bearing: 0,
+  attributionControl: false, interactive: false, fadeDuration: 0,
+  preserveDrawingBuffer: true, refreshExpiredTiles: false
+});
+
+/* ---------------- overlay DOM (geo-anchored) ---------------- */
+const overlay = document.getElementById('overlay');
+const el = (id, cls, html) => {
+  const d = document.createElement('div');
+  d.id = id; d.className = cls; d.innerHTML = html; overlay.appendChild(d); return d;
+};
+const svgLabel = (tp, fill = '#FFFFFF') => {
+  const w = tp.w, h = tp.h;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible; display:block">
+    <path d="${tp.d}" fill="${fill}" transform="translate(0 ${h}) scale(${tp.s} ${-tp.s})"/></svg>`;
+};
+const yearBox  = el('yearBox',  'geo', svgLabel(window.TEXT_PATHS.year));
+const ellipse  = el('ellipse',  'geo',
+  `<svg width="360" height="210" viewBox="0 0 360 210">
+     <path id="ePath" d="M 180 14 C 280 8 348 52 346 104 C 344 158 268 200 176 198 C 84 196 12 158 14 102 C 16 50 92 16 190 18"/>
+   </svg>`);
+const pinV = el('pinV', 'geo pin', `<svg width="46" height="58" viewBox="0 0 46 58">
+  <path d="M23 2 C10 2 2 12 2 23 C2 38 23 56 23 56 C23 56 44 38 44 23 C44 12 36 2 23 2 Z" fill="#E2352F" stroke="#5E0F0C" stroke-width="3"/>
+  <circle cx="23" cy="22" r="8" fill="#FFF"/></svg>`);
+const pinB = el('pinB', 'geo pin', pinV.innerHTML);
+const dist  = el('dist', 'geo', svgLabel(window.TEXT_PATHS.dist));
+
+document.getElementById('grain').style.background =
+  (() => {  // tiny generated noise tile
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), img = g.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 118 + Math.random() * 137 | 0;
+      img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return `url(${c.toDataURL()})`;
+  })();
+
+/* ---------------- timeline ---------------- */
+const CAPS = [
+  [0.30, 3.95, 'cap1', 'In 1271, a young Venetian left home.'],
+  [4.00, 7.95, 'cap2', '24,000 km \u2014 along the Silk Road.'],
+  [8.10, 11.7, 'cap3', 'Seventeen years later \u2014 Kublai Khan\u2019s court.']
+];
+const SMOOTH = t => t * t * (3 - 2 * t);
+const SMOOTH5 = t => t * t * t * (t * (t * 6 - 15) + 10);
+const clamp01 = t => Math.max(0, Math.min(1, t));
+const lerp = (a, b, t) => a + (b - a) * t;
+const mix2 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+
+function camera(t) {
+  let c, z, b;
+  if (t < 3.9) {                                   // Shot A: drift into Europe/Venice
+    const p = SMOOTH5(clamp01(t / 3.9));
+    c = mix2([-2, 40], [12.34, 45.44], p);
+    z = lerp(2.6, 4.35, p); b = lerp(0, -14, p);
+  } else if (t < 8.1) {                            // Shot B: ride the route
+    const p = SMOOTH5(clamp01((t - 3.9) / 4.2));
+    const tip = pointAt(p);
+    const ahead = pointAt(Math.min(1, p + 0.03));
+    c = mix2(tip, ahead, 0.45);
+    z = lerp(4.35, 3.55, p); b = lerp(-14, 4, p);
+  } else {                                         // Shot C: pull back, empire revealed
+    const p = SMOOTH5(clamp01((t - 8.1) / 3.7));
+    c = mix2([112, 39.5], [100, 38], p);
+    z = lerp(3.55, 3.05, p); b = lerp(4, -8, p);
+  }
+  return { center: c, zoom: z, bearing: b };
+}
+
+let yuanOn = false, routeSrc = null;
+window.drawFrame = function (t) {
+  return new Promise(res => {
+    const cam = camera(t);
+    map.jumpTo({ center: cam.center, zoom: cam.zoom, bearing: cam.bearing, padding: { top: 260, bottom: 420, left: 0, right: 0 } });
+
+    // route + pins + distance label
+    const p = SMOOTH(clamp01((t - 3.9) / 3.7));
+    if (routeSrc && p > 0) routeSrc.setData(sliceGeo(p));
+    const tipP = pointAt(Math.max(0.001, p));
+    const tipXY = map.project(tipP);
+    place(dist, tipXY, 90, -70);
+    dist.classList.toggle('on', t > 4.3 && p > 0.02 && p < 1);
+    pinV.classList.toggle('on', t > 2.0);
+    pinB.classList.toggle('on', p >= 0.999);
+    const vXY = map.project(WAY[0]), bXY = map.project(WAY[WAY.length - 1]);
+    place(pinV, vXY, 0, 0, '-50%,-100%');
+    place(pinB, bXY, 0, 0, '-50%,-100%');
+
+    // year + hand-drawn ellipse (draws itself 0.8-2.2s)
+    const eP = SMOOTH(clamp01((t - 0.8) / 1.4));
+    const ep = document.getElementById('ePath');
+    ep.style.strokeDasharray = '900';
+    ep.style.strokeDashoffset = String(900 * (1 - eP));
+    ep.style.opacity = t > 3.2 ? String(Math.max(0, 1 - (t - 3.2) / 0.5)) : '1';
+    yearBox.style.opacity = t > 3.2 ? String(Math.max(0, 1 - (t - 3.2) / 0.5)) : '1';
+    const yXY = map.project([10.2, 47.3]);
+    place(yearBox, yXY, 0, 0);
+    place(ellipse, yXY, -6, -14);
+
+    // Yuan empire reveal
+    if (t > 8.1 && !yuanOn) {
+      yuanOn = true;
+      map.addSource('yuan', { type: 'geojson', data: YUAN });
+      map.addLayer({ id: 'yuan-fill', type: 'fill', source: 'yuan',
+        paint: { 'fill-color': '#C92B40', 'fill-opacity': 0.30 } });
+      map.addLayer({ id: 'yuan-line', type: 'line', source: 'yuan',
+        paint: { 'line-color': '#8E1B16', 'line-width': 2.2, 'line-opacity': 0.9 } });
+    }
+    if (yuanOn) {
+      const o = clamp01((t - 8.1) / 0.9);
+      map.setPaintProperty('yuan-fill', 'fill-opacity', 0.30 * o);
+      map.setPaintProperty('yuan-line', 'line-opacity', 0.9 * o);
+    }
+
+    // captions (SVG paths, fonts are not needed)
+    const cap = document.getElementById('cap');
+    const line = CAPS.find(([a, b]) => t >= a && t <= b);
+    if (line) {
+      if (cap.dataset.k !== line[2]) {
+        cap.dataset.k = line[2];
+        const tp = window.TEXT_PATHS[line[2]];
+        cap.innerHTML = svgLabel(tp);
+      }
+      cap.classList.add('on');
+    } else cap.classList.remove('on');
+
+    map.once('render', res);
+  });
+};
+function sliceGeo(p) {
+  return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: sliceRoute(Math.max(0.0001, p)) } };
+}
+function place(node, xy, dx, dy, anchor = '-50%,-50%') {
+  node.style.left = (xy.x + dx) + 'px';
+  node.style.top  = (xy.y + dy) + 'px';
+  if (anchor !== '-50%,-50%') node.style.transform = `translate(${anchor})`;
+}
+
+window.READY = new Promise((res, rej) => {
+  map.on('load', () => {
+    map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] }, properties: {} } });
+    routeSrc = map.getSource('route');
+    map.addLayer({ id: 'route-case', type: 'line', source: 'route',
+      paint: { 'line-color': '#7A1410', 'line-width': 11, 'line-opacity': 0.9 } });
+    map.addLayer({ id: 'route-line', type: 'line', source: 'route',
+      paint: { 'line-color': '#E2352F', 'line-width': 6.5, 'line-opacity': 0.98 } });
+    map.addLayer({ id: 'route-dot', type: 'circle', source: 'route',
+      paint: { 'circle-color': '#FFF', 'circle-radius': 5, 'circle-stroke-color': '#E2352F', 'circle-stroke-width': 2.5 } });
+    document.fonts.ready.then(() => setTimeout(res, 400));
+  });
+  map.on('error', e => { if (e && e.error) console.warn('map warn:', String(e.error).slice(0, 120)); });
+});
+</script>
+</body>
+</html>
