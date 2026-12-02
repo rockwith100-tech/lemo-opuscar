@@ -1,0 +1,17 @@
+{
+  "name": "police_man",
+  "view": "bust",
+  "head_shape": "oval",
+  "skin": "warm_brown",
+  "age": "adult",
+  "hair": "short",
+  "hair_col": "black_brown",
+  "facial_hair": "stubble",
+  "expression": "neutral",
+  "brow_thick": 0.034,
+  "cloth": "navy",
+  "collar": "high",
+  "rim": true,
+  "shoulder": 1.06,
+  "seed": 33
+}

@@ -1,0 +1,48 @@
+[
+  {
+    "file": "police_seed33.png",
+    "size": [
+      900,
+      1170
+    ],
+    "palette": [
+      {
+        "hex": "#000000",
+        "share": 0.416
+      },
+      {
+        "hex": "#151A26",
+        "share": 0.221
+      },
+      {
+        "hex": "#101219",
+        "share": 0.139
+      },
+      {
+        "hex": "#202634",
+        "share": 0.115
+      },
+      {
+        "hex": "#8C5734",
+        "share": 0.06
+      },
+      {
+        "hex": "#BE885A",
+        "share": 0.049
+      }
+    ],
+    "skin": {
+      "hue_deg": 25.0,
+      "sat": 0.588,
+      "val": 0.678
+    },
+    "silhouette_box": [
+      84,
+      0,
+      815,
+      1137
+    ],
+    "head_height_px": 159,
+    "heads_tall": 7.15
+  }
+]
