@@ -1,0 +1,51 @@
+{
+ "note": "px coords in leonida_z4.jpg (8704x11264, 2m/px). z5 = 2x sharper.",
+ "vc_downtown": [
+  5658,
+  5143
+ ],
+ "vcia_airport": [
+  5658,
+  6725
+ ],
+ "vice_beach": [
+  7398,
+  4352
+ ],
+ "starfish_island": [
+  6607,
+  3561
+ ],
+ "southside_vc": [
+  5658,
+  7517
+ ],
+ "port_gellhorn": [
+  1306,
+  8308
+ ],
+ "grassrivers": [
+  3047,
+  5935
+ ],
+ "ambrosia": [
+  2176,
+  8308
+ ],
+ "keys_start": [
+  1306,
+  9890
+ ],
+ "keys_end": [
+  435,
+  10682
+ ],
+ "lake_leonida": [
+  5033,
+  3648
+ ],
+ "mount_kalaga": [
+  4296,
+  2833
+ ]
+}
