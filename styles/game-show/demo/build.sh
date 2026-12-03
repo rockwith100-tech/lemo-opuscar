@@ -1,5 +1,5 @@
 #!/bin/sh
-# One command: "AI 进化节拍 · Rhythm of AI" (Game Show Flat demo)
+# One command: "AI 进化节拍 · Rhythm of AI" (Rhythm Game Show demo)
 #   sh styles/game-show/demo/build.sh                     rebuild the film and subtitles in place
 #   OUT=<dir> sh styles/game-show/demo/build.sh           write the film and .srt to <dir> instead
 #   STOP_BEFORE_VIDEO=1 sh styles/game-show/demo/build.sh  stop after the sound and the subtitles (no frame render)
@@ -21,7 +21,7 @@ mkdir -p "$DEST"; DEST=$(cd "$DEST" && pwd)                 # absolute: the step
 mkdir -p "$DEST" "$HERE/out"
 cd "$HERE"
 
-# 0. fonts (gitignored .woff2 slices from Google Fonts; fetch_fonts.mjs also rewrites fonts.css with the same names)
+# 0. fonts (gitignored .woff2 slices from Google Fonts; fonts.css in git names them; fetch_fonts.mjs rewrites it only when the slicing changes)
 [ -f "$HERE/fonts/f0.woff2" ] || (cd "$HERE" && mkdir -p fonts && node fetch_fonts.mjs)
 
 # 1. the page: main.js from main_v1.js (shared helpers, characters) + main_b.js (scenes), then index.html
