@@ -1,0 +1,225 @@
+{
+ "title": "The Lullaby Beneath \u2014 Elsbeth",
+ "fps": 30,
+ "shots": [
+  {
+   "id": "S01",
+   "dur": 4.76,
+   "camera": "tilt_up",
+   "bg": "ins_beds",
+   "reveal": "fade",
+   "shot": "WIDE",
+   "caption": "every single night"
+  },
+  {
+   "id": "S02",
+   "dur": 4.54,
+   "camera": "push",
+   "bg": "bd_night",
+   "prop": "ov_night",
+   "chars": [
+    {
+     "svg": "husband_beg",
+     "h": 0.95,
+     "x": 0.3,
+     "bottom": 1.02
+    },
+    {
+     "svg": "elsbeth_sing",
+     "h": 1.02,
+     "x": 0.74,
+     "bottom": 1.0
+    }
+   ],
+   "shot": "2SHOT",
+   "caption": "begged her to rest"
+  },
+  {
+   "id": "S03",
+   "dur": 1.58,
+   "camera": "push",
+   "bg": "bd_night",
+   "prop": "ov_night",
+   "reveal": "scale",
+   "chars": [
+    {
+     "svg": "elsbeth_refuse",
+     "h": 1.5,
+     "x": 0.5,
+     "bottom": 1.517
+    }
+   ],
+   "shot": "CU",
+   "caption": "she refused"
+  },
+  {
+   "id": "S04",
+   "dur": 3.88,
+   "camera": "drift_r",
+   "bg": "bd_night",
+   "prop": "ov_night",
+   "chars": [
+    {
+     "svg": "elsbeth_stare",
+     "h": 1.05,
+     "x": 0.55,
+     "bottom": 1.15
+    }
+   ],
+   "shot": "MCU",
+   "caption": "never at the children"
+  },
+  {
+   "id": "S05",
+   "dur": 2.67,
+   "camera": "tilt_down",
+   "bg": "ins_floorboards",
+   "reveal": "fade",
+   "shot": "INSERT",
+   "caption": "the floorboards"
+  },
+  {
+   "id": "S06",
+   "dur": 4.59,
+   "camera": "drift_l",
+   "bg": "bd_night",
+   "prop": "ov_night",
+   "chars": [
+    {
+     "svg": "elsbeth_fever",
+     "h": 1.4,
+     "x": 0.5,
+     "bottom": 1.42
+    }
+   ],
+   "shot": "MCU",
+   "caption": "she lost her voice"
+  },
+  {
+   "id": "S07",
+   "dur": 5.08,
+   "camera": "pull",
+   "bg": "bd_night",
+   "prop": "ov_night",
+   "chars": [
+    {
+     "svg": "husband_beg",
+     "h": 1.0,
+     "x": 0.5,
+     "bottom": 1.02
+    }
+   ],
+   "shot": "2SHOT",
+   "caption": "he sang for her"
+  },
+  {
+   "id": "S08",
+   "dur": 4.22,
+   "camera": "push",
+   "bg": "bd_night",
+   "prop": "ov_night",
+   "chars": [
+    {
+     "svg": "husband_hum",
+     "h": 1.5,
+     "x": 0.5,
+     "bottom": 1.54
+    }
+   ],
+   "shot": "CU",
+   "caption": "he hummed the tune"
+  },
+  {
+   "id": "S09",
+   "dur": 2.38,
+   "camera": "pull",
+   "bg": "ins_beds",
+   "reveal": "fade",
+   "shot": "WIDE",
+   "caption": "the house went quiet"
+  },
+  {
+   "id": "S10a",
+   "dur": 4.9,
+   "camera": "drift_r",
+   "bg": "ins_beds",
+   "shot": "MCU",
+   "caption": "the breathing changed"
+  },
+  {
+   "id": "S10b",
+   "dur": 4.36,
+   "camera": "push",
+   "bg": "ins_underbed",
+   "reveal": "fade",
+   "shot": "GRAPHIC",
+   "caption": "something began to shift"
+  },
+  {
+   "id": "S11a",
+   "dur": 3.32,
+   "camera": "tilt_up",
+   "bg": "bd_night",
+   "prop": "ov_night",
+   "reveal": "rise",
+   "chars": [
+    {
+     "svg": "elsbeth_terror",
+     "h": 1.4,
+     "x": 0.5,
+     "bottom": 1.44
+    }
+   ],
+   "shot": "MCU",
+   "caption": "she tore herself up"
+  },
+  {
+   "id": "S11b",
+   "dur": 3.71,
+   "camera": "push",
+   "bg": "bd_night",
+   "prop": "ov_night",
+   "chars": [
+    {
+     "svg": "husband_muffled",
+     "h": 1.5,
+     "x": 0.34,
+     "bottom": 1.56
+    },
+    {
+     "svg": "elsbeth_terror",
+     "h": 1.5,
+     "x": 0.7,
+     "bottom": 1.5
+    }
+   ],
+   "shot": "2SHOT",
+   "caption": "her hand over his mouth"
+  },
+  {
+   "id": "S12",
+   "dur": 3.34,
+   "camera": "push",
+   "bg": "bd_night",
+   "prop": "ov_night",
+   "chars": [
+    {
+     "svg": "elsbeth_terror",
+     "h": 3.2,
+     "x": 0.5,
+     "bottom": 2.868
+    }
+   ],
+   "shot": "CU",
+   "caption": "never for the children"
+  },
+  {
+   "id": "S13",
+   "dur": 5.5,
+   "camera": "push",
+   "bg": "ins_underbed_end",
+   "shot": "ENDCARD",
+   "caption": "for the thing beneath"
+  }
+ ]
+}
